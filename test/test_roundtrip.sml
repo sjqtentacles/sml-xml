@@ -58,6 +58,18 @@ struct
                  ( X.Element { name = "r", ns = NONE, attrs = [], children = [] }
                  , X.parse "  <!-- hi -->\n<r/>" )
 
+      val _ = Harness.section "UTF-8 byte order mark"
+
+      val bom = "\239\187\191"
+      fun parsed src = X.render (X.parse src) handle X.Xml m => "Xml: " ^ m
+      val () = Harness.checkString "BOM before root" ("<r/>", parsed (bom ^ "<r/>"))
+      val () = Harness.checkString "BOM before XML declaration"
+                 ("<r/>", parsed (bom ^ "<?xml version=\"1.0\"?><r/>"))
+      val () = Harness.checkString "BOM inside text is kept"
+                 ("<r>" ^ bom ^ "</r>", parsed ("<r>" ^ bom ^ "</r>"))
+      val () = Harness.checkRaises "second BOM is not skipped"
+                 (fn () => X.parse (bom ^ bom ^ "<r/>"))
+
       val _ = Harness.section "parseOpt / malformed input"
 
       val () = Harness.check "parseOpt SOME on well-formed"

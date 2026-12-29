@@ -47,6 +47,27 @@ struct
       val () = roundTrip "round-trip: cdata" "<a><![CDATA[a < b && c]]></a>"
       val () = roundTrip "round-trip: comment + cdata + text mix"
                  "<doc><!-- c -->text<![CDATA[<raw>]]>more</doc>"
+
+      val _ = Harness.section "payloads containing the terminator (render)"
+
+      fun a cs = X.Element { name = "a", ns = NONE, attrs = [], children = cs }
+      val () = Harness.checkString "]]> is split over two sections"
+                 ( "<a><![CDATA[x]]]]><![CDATA[>y]]></a>"
+                 , X.render (a [X.CData "x]]>y"]) )
+      fun cdataTrip s =
+        case X.parse (X.render (a [X.CData s])) of
+            X.Element { children, ... } =>
+              if List.all (fn X.CData _ => true | _ => false) children
+              then X.textContent (a children) else "<<not all CDATA>>"
+          | _ => "<<unexpected>>"
+      val () = List.app
+                 (fn s => Harness.checkString ("cdata text survives: " ^ s) (s, cdataTrip s))
+                 ["]]>", "]]>]]>", "]]]>", "a]]", "]]", ">", "]]><b/>"]
+      fun rejects s = (ignore (X.render (a [X.Comment s])); false)
+                      handle X.Xml _ => true
+      val () = Harness.check "comment containing --> raises Xml" (rejects "x--><b/>")
+      val () = Harness.check "comment --> alone raises Xml" (rejects "-->")
+      val () = roundTrip "round-trip: comment with --" "<a><!-- a -- b ---></a>"
     in
       ()
     end

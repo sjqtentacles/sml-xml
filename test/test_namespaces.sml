@@ -55,6 +55,12 @@ struct
                  "<a xmlns=\"urn:def\"><b><c/></b></a>"
       val () = roundTrip "round-trip: nested overriding ns"
                  "<r xmlns:p=\"urn:one\"><p:a><q:b xmlns:q=\"urn:two\"/></p:a></r>"
+      val () = roundTrip "round-trip: one of two prefixes for a URI is rebound"
+                 ("<r xmlns:p=\"urn:one\" xmlns:q=\"urn:one\">"
+                  ^ "<m xmlns:q=\"urn:two\"><p:a/><q:b/></m><q:c/></r>")
+      val () = roundTrip "round-trip: prefix rebound and bound back"
+                 ("<r xmlns:p=\"urn:one\"><m xmlns:p=\"urn:two\">"
+                  ^ "<n xmlns:p=\"urn:one\"><p:a/></n><p:b/></m></r>")
     in
       ()
     end
