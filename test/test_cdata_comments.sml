@@ -67,7 +67,14 @@ struct
                       handle X.Xml _ => true
       val () = Harness.check "comment containing --> raises Xml" (rejects "x--><b/>")
       val () = Harness.check "comment --> alone raises Xml" (rejects "-->")
-      val () = roundTrip "round-trip: comment with --" "<a><!-- a -- b ---></a>"
+      val () = Harness.check "comment containing -- raises Xml" (rejects "a--b")
+      val () = Harness.check "comment ending in - raises Xml" (rejects "a-")
+      val () = roundTrip "round-trip: comment with single hyphens" "<a><!-- - a - b - --></a>"
+      (* XML 1.0, production 15: no "--" in a comment, and none ends in "-" *)
+      val () = Harness.check "parse rejects -- inside a comment"
+                 (not (Option.isSome (X.parseOpt "<a><!-- a -- b --></a>")))
+      val () = Harness.check "parse rejects a comment ending in --->"
+                 (not (Option.isSome (X.parseOpt "<a><!-- a ---></a>")))
     in
       ()
     end
