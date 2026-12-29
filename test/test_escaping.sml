@@ -98,6 +98,22 @@ struct
       val () = Harness.check "CDATA white space survives a round trip"
                  (X.textContent (trip [X.CData (ws ^ "]]>\r")]) = ws ^ "]]>\r")
 
+      val _ = Harness.section "ISO-8859-1 input"
+
+      fun doc (enc, body) = "<?xml version='1.0' encoding=" ^ enc ^ " ?><a>" ^ body ^ "</a>"
+      fun text s = Option.map X.textContent (X.parseOpt s)
+      val () = Harness.check "declared ISO-8859-1 is converted"
+                 (text (doc ("\"ISO-8859-1\"", "caf\233 \255")) = SOME ("caf" ^ utf8 233 ^ " " ^ utf8 255))
+      val () = Harness.check "the encoding name ignores case"
+                 (text (doc ("'iso-8859-1'", "\233")) = SOME (utf8 233))
+      val () = Harness.check "text that is UTF-8 already is not converted again"
+                 (text (doc ("\"ISO-8859-1\"", utf8 233)) = SOME (utf8 233))
+      val () = Harness.check "declared UTF-8 is not converted"
+                 (text (doc ("\"UTF-8\"", "\233")) = NONE)
+      val () = Harness.check "no declaration, not converted" (text "<a>\233</a>" = NONE)
+      val () = Harness.check "encoding outside the declaration does not count"
+                 (text "<a encoding=\"iso-8859-1\">\233</a>" = NONE)
+
       val _ = Harness.section "attribute value entity decoding (parse)"
 
       val () = Harness.check "attr &amp; / &lt; / &quot; decode"

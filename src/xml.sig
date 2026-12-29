@@ -9,9 +9,10 @@
    (`&#nn;` / `&#xhh;`, encoded as UTF-8 via the vendored sml-unicode), empty /
    self-closing tags, and `xmlns` / `xmlns:prefix` namespace declarations with
    prefix resolution. A leading XML declaration (`<?xml ... ?>`), processing
-   instructions, and DOCTYPE markup are skipped. Input is UTF-8; line ends are
-   read as LF and white space in attribute values as spaces, as XML 1.0
-   requires (2.11, 3.3.3).
+   instructions, and DOCTYPE markup are skipped. Input is UTF-8, or
+   ISO-8859-1 if the XML declaration says so (converted to UTF-8, unless it is
+   valid UTF-8 already); line ends are read as LF and white space in attribute
+   values as spaces, as XML 1.0 requires (2.11, 3.3.3).
 
    Namespaces are resolved during parsing: an element's `name` is its *local*
    name (the part after any `prefix:`), and `ns` is the resolved namespace URI

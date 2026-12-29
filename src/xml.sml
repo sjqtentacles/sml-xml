@@ -264,6 +264,29 @@ struct
             (first :: List.map (fn f => if String.isPrefix "\n" f then f else "\n" ^ f) rest)
       | [] => s
 
+  (* Does the XML declaration, if any, name ISO-8859-1 as the encoding? *)
+  fun declaresLatin1 s =
+    let
+      val decl = #1 (Substring.position "?>"
+                       (Substring.full (if String.isPrefix "<?xml" s then s else "")))
+      val (_, enc) = Substring.position "encoding" decl
+      val value = String.tokens (fn c => Char.isSpace c orelse Char.contains "='\"" c)
+                    (Substring.string (Substring.triml 8 enc))
+    in
+      case value of
+          v :: _ => String.map Char.toLower v = "iso-8859-1"
+        | [] => false
+    end
+
+  (* Input that says it is ISO-8859-1 is converted, unless it is valid UTF-8:
+     then it was converted before and only the declaration is out of date. *)
+  fun toUtf8 s =
+    if declaresLatin1 s
+       andalso not ((ignore (Unicode.decodeUtf8 s); true) handle Unicode.Malformed _ => false)
+    then String.translate
+           (fn c => if ord c < 0x80 then str c else Unicode.encodeUtf8 [ord c]) s
+    else s
+
   (* The input must be UTF-8 and hold only characters XML allows. A multi-byte
      sequence has no ASCII byte in it, so only the runs between them need
      decoding. *)
@@ -280,6 +303,7 @@ struct
 
   fun parse source =
     let
+      val source = toUtf8 source
       val () = checkInput source
       val input = normalizeEol source
       val n = String.size input

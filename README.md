@@ -24,7 +24,8 @@ and `&#x3bb;` both round-trip as the bytes for U+03BB (λ).
 - A leading XML declaration `<?xml ... ?>`, processing instructions, and
   DOCTYPE markup are skipped
 - A leading UTF-8 byte order mark is skipped
-- Input must be UTF-8; other encodings are not converted
+- Input must be UTF-8, or ISO-8859-1 if its XML declaration says so (converted to
+  UTF-8 unless it already is); other encodings are not converted
 - Line ends are read as LF, and white space in attribute values as spaces
   (XML 1.0, 2.11 and 3.3.3)
 - Round-trip safe: `parse` → `render` → `parse` yields an equal DOM
