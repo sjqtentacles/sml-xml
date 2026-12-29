@@ -23,7 +23,11 @@ and `&#x3bb;` both round-trip as the bytes for U+03BB (λ).
   element's `name` is its local name, `ns` is the resolved namespace URI
 - A leading XML declaration `<?xml ... ?>`, processing instructions, and
   DOCTYPE markup are skipped
+- A leading UTF-8 byte order mark is skipped
 - Round-trip safe: `parse` → `render` → `parse` yields an equal DOM
+- In a DOM you build yourself, CDATA containing `]]>` is rendered as adjacent
+  sections with the same text, and a comment containing `-->` makes `render`
+  raise `Xml` (XML has no escape for it)
 
 ## Installation
 

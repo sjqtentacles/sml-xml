@@ -38,6 +38,20 @@ struct
       (* U+1F600 GRINNING FACE -> 4-byte UTF-8 (supplementary plane) *)
       val () = Harness.checkString "&#128512; -> emoji" (utf8 0x1F600, textOf "<a>&#128512;</a>")
 
+      val _ = Harness.section "character reference range"
+
+      fun outcome src = textOf src handle X.Xml m => "Xml: " ^ m
+                                        | Overflow => "Overflow"
+      val range = "Xml: character reference out of range"
+      val () = Harness.checkString "&#1114111; is the last code point"
+                 (utf8 0x10FFFF, outcome "<a>&#1114111;</a>")
+      val () = Harness.checkString "&#1114112; is out of range"
+                 (range, outcome "<a>&#1114112;</a>")
+      val () = Harness.checkString "10 decimal digits" (range, outcome "<a>&#9999999999;</a>")
+      val () = Harness.checkString "10 hex digits" (range, outcome "<a>&#xFFFFFFFFFF;</a>")
+      val () = Harness.checkString "leading zeros do not count"
+                 ("A", outcome "<a>&#000000000000065;</a>")
+
       val _ = Harness.section "attribute value entity decoding (parse)"
 
       val () = Harness.check "attr &amp; / &lt; / &quot; decode"
