@@ -82,6 +82,42 @@ struct
                  (fn () => X.parse "   ")
       val () = Harness.checkRaises "parse raises on bad entity"
                  (fn () => X.parse "<a>&bogus;</a>")
+
+      val _ = Harness.section "input that is not well-formed"
+
+      fun bad s = Harness.check ("rejects " ^ s) (not (Option.isSome (X.parseOpt s)))
+      fun good s = Harness.check ("accepts " ^ s) (Option.isSome (X.parseOpt s))
+      val () = Harness.checkString "duplicate attribute"
+                 ("Xml: duplicate attribute: x", parsed "<a x=\"1\" x=\"2\"/>")
+      val () = List.app bad
+        [ "<a x=\"<\"/>", "<a>x]]>y</a>", "<a x=\"1\"y=\"2\"/>"
+        , "<![CDATA[x]]><a/>", "<!DOCTYPE a><!DOCTYPE a><a/>", "<!foo><a/>"
+        , "<a><!foo></a>", "<a><!DOCTYPE a></a>"
+        , " <?xml version=\"1.0\"?><a/>", "<a><?xml version=\"1.0\"?></a>"
+        , "<?xml version=\"1.0\"?><?xml version=\"1.0\"?><a/>"
+        , "<?XML version=\"1.0\"?><a/>", "<? p?><a/>" ]
+      val () = List.app good
+        [ "<a x=\"1\" X=\"2\"/>", "<a x=\">\"/>", "<a>x]] >y></a>"
+        , "<a x=\"1\"\ny=\"2\" />", "<?xml-stylesheet href=\"s\"?><a/>"
+        , "<a><?p x?></a>", "<!-- c --><!DOCTYPE a><?p?><a/>" ]
+
+      val _ = Harness.section "names"
+
+      val () = List.app bad
+        [ "<1a/>", "<-a/>", "<.a/>", "<a!b/>", "<a x!=\"1\"/>", "<:a/>", "<a:/>"
+        , "<a xmlns:p=\"u\"><p:b:c/></a>", "<a xmlns:p=\"u\"><p:1/></a>"
+        , "<\195\151/>" (* U+00D7 *), "<\194\183/>" (* U+00B7 *) ]
+      val () = List.app good
+        [ "<_a-1.b/>", "<\195\169t\195\169/>", "<a\194\183/>"
+        , "<\230\151\165 \230\156\172=\"1\"/>" ]
+
+      val _ = Harness.section "DOCTYPE internal subsets"
+
+      val () = List.app good
+        [ "<!DOCTYPE a [<!ENTITY e \"]>\">]><a/>", "<!DOCTYPE a [<!ENTITY e ']>\"'>]><a/>"
+        , "<!DOCTYPE a [<!-- ]> don't -->]><a/>", "<!DOCTYPE a [<?p ]> ' ?>]><a/>"
+        , "<!DOCTYPE a SYSTEM \"a>b\"><a/>", "<!DOCTYPE a [<!ELEMENT a ANY>]><a/>" ]
+      val () = List.app bad ["<!DOCTYPE a [<!ENTITY e \"]>]><a/>", "<!DOCTYPE a [<a/>"]
     in
       ()
     end

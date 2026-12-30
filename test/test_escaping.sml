@@ -52,6 +52,68 @@ struct
       val () = Harness.checkString "leading zeros do not count"
                  ("A", outcome "<a>&#000000000000065;</a>")
 
+      val () = Harness.checkString "&#X41; needs a lower-case x"
+                 ("Xml: malformed character reference", outcome "<a>&#X41;</a>")
+
+      val _ = Harness.section "characters XML forbids"
+
+      val forbidden = "Xml: character reference to a character XML forbids"
+      val () = List.app
+                 (fn r => Harness.checkString r (forbidden, outcome ("<a>" ^ r ^ "</a>")))
+                 ["&#0;", "&#8;", "&#x1F;", "&#xD800;", "&#xDFFF;", "&#xFFFE;", "&#xFFFF;"]
+      val () = List.app
+                 (fn (r, cp) => Harness.checkString r (utf8 cp, outcome ("<a>" ^ r ^ "</a>")))
+                 [ ("&#9;", 9), ("&#10;", 10), ("&#13;", 13), ("&#32;", 32)
+                 , ("&#xD7FF;", 0xD7FF), ("&#xE000;", 0xE000), ("&#xFFFD;", 0xFFFD)
+                 , ("&#x10000;", 0x10000) ]
+      fun bad name s = Harness.check name (not (Option.isSome (X.parseOpt s)))
+      val () = bad "a NUL byte" "<a>\000</a>"
+      val () = bad "a control byte in an attribute" "<a t=\"\031\"/>"
+      val () = bad "U+FFFF" ("<a>" ^ utf8 0xFFFF ^ "</a>")
+      val () = bad "a byte that is not UTF-8" "<a>\255</a>"
+      val () = bad "a truncated UTF-8 sequence" "<a>\206</a>"
+
+      val _ = Harness.section "line ends and white space in attributes"
+
+      val () = Harness.checkString "CRLF and CR are read as LF"
+                 ("x\ny\nz\n\n", outcome "<a>x\r\ny\rz\r\r\n</a>")
+      val () = Harness.check "CRLF in CDATA is read as LF"
+                 (X.textContent (X.parse "<a><![CDATA[x\r\ny]]></a>") = "x\ny")
+      fun attr src = Option.getOpt (X.getAttr (X.parse src) "t", "<<none>>")
+      val () = Harness.checkString "literal white space in an attribute"
+                 ("x y z w ", attr "<a t=\"x\ny\tz\r\nw\r\"/>")
+      val () = Harness.checkString "white space given as references is kept"
+                 ("x\ny\tz\rw", attr "<a t=\"x&#10;y&#9;z&#13;w\"/>")
+      val () = Harness.checkString "escapeText CR" ("a&#13;\n\tb", X.escapeText "a\r\n\tb")
+      val () = Harness.checkString "escapeAttr white space"
+                 ("a&#13;&#10;&#9; b", X.escapeAttr "a\r\n\t b")
+      val ws = "a\r\nb\rc\nd\te"
+      fun trip children =
+        X.parse (X.render (X.Element { name = "a", ns = NONE, attrs = [("t", ws)]
+                                     , children = children }))
+      val () = Harness.check "attribute white space survives a round trip"
+                 (X.getAttr (trip []) "t" = SOME ws)
+      val () = Harness.check "text white space survives a round trip"
+                 (X.textContent (trip [X.Text ws]) = ws)
+      val () = Harness.check "CDATA white space survives a round trip"
+                 (X.textContent (trip [X.CData (ws ^ "]]>\r")]) = ws ^ "]]>\r")
+
+      val _ = Harness.section "ISO-8859-1 input"
+
+      fun doc (enc, body) = "<?xml version='1.0' encoding=" ^ enc ^ " ?><a>" ^ body ^ "</a>"
+      fun text s = Option.map X.textContent (X.parseOpt s)
+      val () = Harness.check "declared ISO-8859-1 is converted"
+                 (text (doc ("\"ISO-8859-1\"", "caf\233 \255")) = SOME ("caf" ^ utf8 233 ^ " " ^ utf8 255))
+      val () = Harness.check "the encoding name ignores case"
+                 (text (doc ("'iso-8859-1'", "\233")) = SOME (utf8 233))
+      val () = Harness.check "text that is UTF-8 already is not converted again"
+                 (text (doc ("\"ISO-8859-1\"", utf8 233)) = SOME (utf8 233))
+      val () = Harness.check "declared UTF-8 is not converted"
+                 (text (doc ("\"UTF-8\"", "\233")) = NONE)
+      val () = Harness.check "no declaration, not converted" (text "<a>\233</a>" = NONE)
+      val () = Harness.check "encoding outside the declaration does not count"
+                 (text "<a encoding=\"iso-8859-1\">\233</a>" = NONE)
+
       val _ = Harness.section "attribute value entity decoding (parse)"
 
       val () = Harness.check "attr &amp; / &lt; / &quot; decode"

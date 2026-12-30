@@ -61,6 +61,51 @@ struct
       val () = roundTrip "round-trip: prefix rebound and bound back"
                  ("<r xmlns:p=\"urn:one\"><m xmlns:p=\"urn:two\">"
                   ^ "<n xmlns:p=\"urn:one\"><p:a/></n><p:b/></m></r>")
+
+      val _ = Harness.section "render declares a namespace that is not in scope"
+
+      fun el (name, ns, attrs, children) =
+        X.Element { name = name, ns = ns, attrs = attrs, children = children }
+      fun renders name (expected, node) = Harness.checkString name (expected, X.render node)
+      val () = renders "default declaration added"
+                 ("<b xmlns=\"urn:x\"/>", el ("b", SOME "urn:x", [], []))
+      val () = renders "children in the same namespace need none"
+                 ( "<b xmlns=\"urn:x\"><c/></b>"
+                 , el ("b", SOME "urn:x", [], [el ("c", SOME "urn:x", [], [])]) )
+      val () = renders "a child in no namespace undoes the added one"
+                 ( "<b xmlns=\"urn:x\"><c xmlns=\"\"><d/><e xmlns=\"urn:x\"/></c></b>"
+                 , el ("b", SOME "urn:x", [],
+                       [el ("c", NONE, [], [ el ("d", NONE, [], [])
+                                           , el ("e", SOME "urn:x", [], [])])]) )
+      val () = renders "a new prefix when attrs declare another default"
+                 ( "<ns2:b xmlns:ns2=\"urn:x\" xmlns=\"urn:y\" xmlns:ns1=\"urn:z\"/>"
+                 , el ("b", SOME "urn:x", [("xmlns", "urn:y"), ("xmlns:ns1", "urn:z")], []) )
+      (* callers build whole documents with ns = NONE under one declaration *)
+      val () = renders "ns = NONE under xmlns in attrs is written as is"
+                 ( "<a xmlns=\"urn:x\"><b/></a>"
+                 , el ("a", NONE, [("xmlns", "urn:x")], [el ("b", NONE, [], [])]) )
+      val () = renders "the xml namespace needs no declaration"
+                 ("<xml:b/>", el ("b", SOME "http://www.w3.org/XML/1998/namespace", [], []))
+      val sub = hd (X.children (X.parse "<p:a xmlns:p=\"urn:p\"><p:b><c/></p:b></p:a>"))
+      val () = checkNode "a subtree rendered alone keeps its namespaces"
+                 ( el ("b", SOME "urn:p", [("xmlns", "urn:p")],
+                       [el ("c", NONE, [("xmlns", "")], [])])
+                 , X.parse (X.render sub) )
+
+      val _ = Harness.section "illegal declarations and attribute prefixes"
+
+      fun bad s = Harness.check ("rejects " ^ s) (not (Option.isSome (X.parseOpt s)))
+      fun good s = Harness.check ("accepts " ^ s) (Option.isSome (X.parseOpt s))
+      val xmlUri = "http://www.w3.org/XML/1998/namespace"
+      val () = List.app bad
+        [ "<a p:x=\"1\"/>", "<a xmlns:p=\"\"/>", "<a xmlns:xml=\"u\"/>"
+        , "<a xmlns:xmlns=\"u\"/>", "<xmlns:a/>"
+        , "<a xmlns:p=\"" ^ xmlUri ^ "\"/>", "<a xmlns=\"" ^ xmlUri ^ "\"/>"
+        , "<a xmlns:p=\"u\" xmlns:q=\"u\" p:x=\"1\" q:x=\"2\"/>" ]
+      val () = List.app good
+        [ "<a xml:lang=\"en\"/>", "<a xmlns:xml=\"" ^ xmlUri ^ "\"/>"
+        , "<a p:x=\"1\" xmlns:p=\"u\"/>", "<a xmlns=\"\"/>"
+        , "<a xmlns:p=\"u\" xmlns=\"u\" p:x=\"1\" x=\"2\"/>" ]
     in
       ()
     end
