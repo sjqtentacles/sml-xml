@@ -7,6 +7,12 @@ fun runAllSuites () =
   ; NamespaceTests.run ()
   ; CDataCommentTests.run ()
   ; FindAllTests.run ()
+  ; ApiTests.run ()
+  ; NsAttrTests.run ()
+  ; ErrorTests.run ()
+  ; DocumentTests.run ()
+  ; ConformanceTests.run ()
+  ; ReviewTests.run ()
   ; Harness.run () )
 
 fun main () =

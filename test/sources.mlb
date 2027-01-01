@@ -9,5 +9,11 @@ test_escaping.sml
 test_namespaces.sml
 test_cdata_comments.sml
 test_findall.sml
+test_api.sml
+test_ns_attrs.sml
+test_errors.sml
+test_document.sml
+test_conformance.sml
+test_review.sml
 entry.sml
 main.sml
